@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BandFlow</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+</head>
+<body>
+    <div class="app">
+        <header>
+            <div class="logo">BandFlow</div>
+        </header>
+
+        <!-- Step 1: Upload -->
+        <section class="section" id="uploadSection">
+            <div class="upload-box" id="uploadArea">
+                <svg class="upload-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                </svg>
+                <p class="upload-label">악보 이미지를 여기에 놓거나 클릭</p>
+                <span class="upload-formats">PNG, JPG, WEBP</span>
+                <input type="file" id="fileInput" accept="image/*" hidden>
+            </div>
+            <div class="preview-box" id="previewArea" hidden>
+                <img id="previewImage" alt="악보">
+                <button class="link-btn" id="resetBtn">다른 악보 선택</button>
+            </div>
+        </section>
+
+        <!-- Status -->
+        <div class="status-msg" id="status" hidden>
+            <div class="dot-pulse"></div>
+            <span id="statusText">분석 중...</span>
+        </div>
+
+        <!-- Step 2: Info -->
+        <section class="section info-section" id="infoSection" hidden>
+            <h2 class="section-title">분석 결과</h2>
+            <div class="info-chips">
+                <div class="info-chip"><span class="chip-label">제목</span><span class="chip-value" id="infoTitle">-</span></div>
+                <div class="info-chip"><span class="chip-label">조성</span><span class="chip-value" id="infoKey">-</span></div>
+                <div class="info-chip"><span class="chip-label">박자</span><span class="chip-value" id="infoTime">-</span></div>
+                <div class="info-chip"><span class="chip-label">템포</span><span class="chip-value" id="infoTempo">-</span></div>
+                <div class="info-chip"><span class="chip-label">음표</span><span class="chip-value" id="infoNotes">-</span></div>
+            </div>
+        </section>
+
+        <!-- Step 3: Controls -->
+        <section class="section" id="controlsSection" hidden>
+            <!-- Mode -->
+            <h2 class="section-title">재생 설정</h2>
+
+            <div class="control-group">
+                <label class="control-label">모드</label>
+                <div class="seg-control">
+                    <button class="seg-btn active" data-mode="original">원본 그대로</button>
+                    <button class="seg-btn" data-mode="band">밴드 편곡</button>
+                </div>
+            </div>
+
+            <div class="control-group" id="styleSelector" hidden>
+                <label class="control-label">스타일</label>
+                <div class="tag-group">
+                    <button class="tag active" data-style="pop">Pop</button>
+                    <button class="tag" data-style="rock">Rock</button>
+                    <button class="tag" data-style="jazz">Jazz</button>
+                    <button class="tag" data-style="bossa-nova">Bossa Nova</button>
+                    <button class="tag" data-style="classical">Classical</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">템포 <span class="mono" id="tempoValue">120</span> BPM</label>
+                <input type="range" id="tempoSlider" min="40" max="240" value="120" class="range-slider">
+            </div>
+
+            <!-- Mixer -->
+            <div class="mixer-section">
+                <label class="control-label">믹서</label>
+                <div class="mixer-list">
+                    <div class="mixer-row" data-instrument="melody">
+                        <div class="row-left">
+                            <span class="row-dot" style="background:#6366f1"></span>
+                            <span class="row-name">멜로디</span>
+                        </div>
+                        <input type="range" class="range-slider volume-slider" min="0" max="100" value="80">
+                        <button class="mute-btn">M</button>
+                        <select class="inst-select instrument-select">
+                            <option value="piano">피아노</option>
+                            <option value="guitar">기타</option>
+                            <option value="violin">바이올린</option>
+                            <option value="flute">플루트</option>
+                            <option value="synth">신스</option>
+                        </select>
+                    </div>
+                    <div class="mixer-row" data-instrument="bass" id="bassChannel" hidden>
+                        <div class="row-left">
+                            <span class="row-dot" style="background:#ec4899"></span>
+                            <span class="row-name">베이스</span>
+                        </div>
+                        <input type="range" class="range-slider volume-slider" min="0" max="100" value="70">
+                        <button class="mute-btn">M</button>
+                        <select class="inst-select instrument-select">
+                            <option value="bass">일렉 베이스</option>
+                            <option value="upright-bass">어쿠스틱</option>
+                            <option value="synth-bass">신스 베이스</option>
+                        </select>
+                    </div>
+                    <div class="mixer-row" data-instrument="chords" id="chordsChannel" hidden>
+                        <div class="row-left">
+                            <span class="row-dot" style="background:#06b6d4"></span>
+                            <span class="row-name">코드</span>
+                        </div>
+                        <input type="range" class="range-slider volume-slider" min="0" max="100" value="60">
+                        <button class="mute-btn">M</button>
+                        <select class="inst-select instrument-select">
+                            <option value="piano">피아노</option>
+                            <option value="electric-piano">일렉피아노</option>
+                            <option value="guitar">기타</option>
+                            <option value="organ">오르간</option>
+                        </select>
+                    </div>
+                    <div class="mixer-row" data-instrument="drums" id="drumsChannel" hidden>
+                        <div class="row-left">
+                            <span class="row-dot" style="background:#f59e0b"></span>
+                            <span class="row-name">드럼</span>
+                        </div>
+                        <input type="range" class="range-slider volume-slider" min="0" max="100" value="65">
+                        <button class="mute-btn">M</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Play -->
+            <div class="play-bar">
+                <button class="btn-arrange" id="arrangeBtn" hidden>편곡 생성</button>
+                <div class="play-controls">
+                    <button class="btn-stop" id="stopBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                    </button>
+                    <button class="btn-play" id="playBtn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,3 20,12 6,21"/></svg>
+                        재생
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="/static/engine.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>
